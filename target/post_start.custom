@@ -1,0 +1,5 @@
+# Appended to the mkqnximage post-startup script (local/snippets/post_start.custom)
+echo "Starting TickWarden watchdog"
+tickwardend -p 200 -v &
+waitfor /dev/tickwarden 5
+twbridge -P 7777 -i 100 &

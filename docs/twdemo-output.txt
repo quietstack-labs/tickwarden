@@ -1,0 +1,111 @@
+
+# 
+# STAGE_S=12 twdemo
+
+=================== STAGE 1: 1 kHz joint controller + 200 Hz infusion pump ===================
+tickwardend: + joint_ctrl pid=593938 period=1000us deadline=800us
+joint_cttril: c10kwardend: + infusion_pump 0p0i dHz=, work 10593942 period=5000us d0us, edaeaddlilne ine=250080u0uss, pr
+io 63 (pid 593938)
+joint_ctrl: !! watchdog: deadline miss -> SAFE STATE, actuator output 0 (1 safe-state entries so far)
+infusion_pump: 200 Hz, work 300us, deadline 2500us, prio 50 (pid 593942)
+joint_ctrl: !! watchdog: deadline miss -> SAFE STATE, actuator output 0 (2 safe-state entries so far)
+infusion_pump: !! watchdog: deadline miss -> SAFE STATE, actuator output 0 (1 safe-state entries so far)
+joint_ctrl: !! watchdog: deadline miss -> SAFE STATE, actuator output 0 (21 safe-state entries so far)
+TickWarden on QNX 8.0.0 (x86pc)   uptime 25.3s   tasks 2
+
+TASK              PID PRIO STATE    PERIOD    BEATS  MISSES  OVERRUN    JIT avg    JIT max   RESP max
+joint_ctrl     593938   63 OK       1.00ms    11999      36       17     29.0us     3.50ms     3.60ms
+infusion_pump  593942   50 OK       5.00ms     2402       2        0     35.7us     3.68ms     4.03ms
+
+release-latency histogram (count per bucket: <1us <2 <4 <8 <16 <32 <64 <128 <256 <512 <1ms ...)
+joint_ctrl       6528    233    361    568    896   1003   1010    743    398    200     42     12      4      0      0      0
+infusion_pump    1266     15     43     70    148    179    279    232    127     29      8      4      1      0      0      0
+
+=================== STAGE 2: 2 CPU hogs at priority 10 (below the loops) ===================
+joint_ctrl: !! watchdog: deadline miss -> SAFE STATE, actuator output 0 (38 safe-state entries so far)
+cpu_hog: 2 thread(s) at FIFO prio 10
+joint_ctrl: !! watchdog: deadline miss -> SAFE STATE, actuator output 0 (41 safe-state entries so far)
+joint_ctrl: !! watchdog: deadline miss -> SAFE STATE, actuator output 0 (45 safe-state entries so far)
+joint_ctrl: !! watchdog: deadline miss -> SAFE STATE, actuator output 0 (46 safe-state entries so far)
+infusion_pump: !! watchdog: deadline miss -> SAFE STATE, actuator output 0 (3 safe-state entries so far)
+joint_ctrl: !! watchdog: deadline miss -> SAFE STATE, actuator output 0 (51 safe-state entries so far)
+TickWarden on QNX 8.0.0 (x86pc)   uptime 37.4s   tasks 2
+
+TASK              PID PRIO STATE    PERIOD    BEATS  MISSES  OVERRUN    JIT avg    JIT max   RESP max
+joint_ctrl     593938   63 OK       1.00ms    12021      16        7     24.2us     5.93ms     6.03ms
+infusion_pump  593942   50 OK       5.00ms     2409       1        0     29.6us     4.55ms     4.95ms
+
+release-latency histogram (count per bucket: <1us <2 <4 <8 <16 <32 <64 <128 <256 <512 <1ms ...)
+joint_ctrl       6493    179    304    475    825   1136   1261    893    359     72     19      2      1      1      0      0
+infusion_pump    1261     26     37     82    136    201    315    244     82     19      3      1      0      1      0      0
+
+=================== STAGE 3: bursty task at priority 70 (ABOVE joint_ctrl) ===================
+cpu_hog: 4 thread(s) at FIFO prio 70 (burst mode)
+joint_ctrl: !! watchdog: deadline miss -> SAFE STATE, actuator output 0 (52 safe-state entries so far)
+infusion_pump: !! watchdog: deadline miss -> SAFE STATE, actuator output 0 (4 safe-state entries so far)
+joint_ctrl: !! watchdog: deadline miss -> SAFE STATE, actuator output 0 (305 safe-state entries so far)
+infusion_pump: !! watchdog: deadline miss -> SAFE STATE, actuator output 0 (62 safe-state entries so far)
+joint_ctrl: !! watchdog: deadline miss -> SAFE STATE, actuator output 0 (560 safe-state entries so far)
+infusion_pump: !! watchdog: deadline miss -> SAFE STATE, actuator output 0 (121 safe-state entries so far)
+joint_ctrl: !! watchdog: deadline miss -> SAFE STATE, actuator output 0 (820 safe-state entries so far)
+infusion_pump: !! watchdog: deadline miss -> SAFE STATE, actuator output 0 (180 safe-state entries so far)
+joint_ctrl: !! watchdog: deadline miss -> SAFE STATE, actuator output 0 (1080 safe-state entries so far)
+infusion_pump: !! watchdog: deadline miss -> SAFE STATE, actuator output 0 (239 safe-state entries so far)
+joint_ctrl: !! watchdog: deadline miss -> SAFE STATE, actuator output 0 (1342 safe-state entries so far)
+infusion_pump: !! watchdog: deadline miss -> SAFE STATE, actuator output 0 (298 safe-state entries so far)
+joint_ctrl: !! watchdog: deadline miss -> SAFE STATE, actuator output 0 (1606 safe-state entries so far)
+infusion_pump: !! watchdog: deadline miss -> SAFE STATE, actuator output 0 (357 safe-state entries so far)
+joint_ctrl: !! watchdog: deadline miss -> SAFE STATE, actuator output 0 (1864 safe-state entries so far)
+infusion_pump: !! watchdog: deadline miss -> SAFE STATE, actuator output 0 (416 safe-state entries so far)
+joint_ctrl: !! watchdog: deadline miss -> SAFE STATE, actuator output 0 (2128 safe-state entries so far)
+infusion_pump: !! watchdog: deadline miss -> SAFE STATE, actuator output 0 (475 safe-state entries so far)
+joint_ctrl: !! watchdog: deadline miss -> SAFE STATE, actuator output 0 (2395 safe-state entries so far)
+infusion_pump: !! watchdog: deadline miss -> SAFE STATE, actuator output 0 (534 safe-state entries so far)
+joint_ctrl: !! watchdog: deadline miss -> SAFE STATE, actuator output 0 (2661 safe-state entries so far)
+infusion_pump: !! watchdog: deadline miss -> SAFE STATE, actuator output 0 (593 safe-state entries so far)
+joint_ctrl: !! watchdog: deadline miss -> SAFE STATE, actuator output 0 (2923 safe-state entries so far)
+infusion_pump: !! watchdog: deadline miss -> SAFE STATE, actuator output 0 (652 safe-state entries so far)
+TickWarden on QNX 8.0.0 (x86pc)   uptime 49.4s   tasks 2
+
+TASK              PID PRIO STATE    PERIOD    BEATS  MISSES  OVERRUN    JIT avg    JIT max   RESP max
+joint_ctrl     593938   63 OK       1.00ms    12018     719     3011    424.6us     8.02ms     8.12ms
+infusion_pump  593942   50 OK       5.00ms     2407     706       45     1.52ms     7.88ms     8.18ms
+
+release-latency histogram (count per bucket: <1us <2 <4 <8 <16 <32 <64 <128 <256 <512 <1ms ...)
+joint_ctrl       9020    112    145    260    372    451    457    299    142     37     14      2      0    706      0      0
+infusion_pump    1415      5     11     12     21     34  tickward e  n5d: 8+  a  rm  _9pl1a  nner pid=667671 period=200 0u  s 37d ea dl i  1n2e= 1 000us
+    4      0    237    469      0      0
+
+=================== STAGE 4: supervised process crashes (SIGSEGV) ===================
+arm_planner: 500 Hz, work 50us, deadline 1000us, prio 40 (pid 667671)
+joint_ctrl: !! watchdog: deadline miss -> SAFE STATE, actuator output 0 (3182 safe-state entries so far)
+arm_planner: !! watchdog: deadline miss -> SAFE STATE, actuator output 0 (1 safe-state entries so far)
+infusion_pump: !! watchdog: deadline miss -> SAFE STATE, actuator output 0 (709 safe-state entries so far)
+joint_ctrl: !! watchdog: deadline miss -> SAFE STATE, actuator output 0 (3216 safe-state entries so far)
+arm_planner: simulating a fault (SIGSEGV) after 2000 cycles
+tickwardend: !! DEAD arm_planner pid=667671 after 2000 beats
+joint_ctrl: !! watchdog: deadline miss -> SAFE STATE, actuator output 0 (3217 safe-state entries so far)
+infusion_pump: !! watchdog: deadline miss -> SAFE STATE, actuator output 0 (710 safe-state entries so far)
+TickWarden on QNX 8.0.0 (x86pc)   uptime 55.5s   tasks 3
+
+TASK              PID PRIO STATE    PERIOD    BEATS  MISSES  OVERRUN    JIT avg    JIT max   RESP max
+joint_ctrl     593938   63 OK       1.00ms    18048     759     3026    293.6us     8.02ms     8.12ms
+infusion_pump  593942   50 OK       5.00ms     3618     708       45     1.02ms     7.88ms     8.18ms
+arm_planner    667671   40 DEAD     2.00ms     2000       3       22     39.3us     2.11ms     2.16ms
+
+release-latency histogram (count per bucket: <1us <2 <4 <8 <16 <32 <64 <128 <256 <512 <1ms ...)
+joint_ctrl      12157    225    310    549    855   1040   1062    612    319    142     55     13      2    706      0      0
+infusion_pump    2032     11     40     59     93    160    221    173     71     35     11      2    240    469      0      0
+arm_planner      1039     20     29     48     91    179    262    185     87     42     14      2      1      0      0      0
+
+=================== done - leaving joint_ctrl and infusion_pump running ===================
+# 
+# joint_ctrl: !! watchdog: deadline miss -> SAFE STATE, actuator output 0 (3219 safe-state entries so far)
+joint_ctrl: !! watchdog: deadline miss -> SAFE STATE, actuator output 0 (3220 safe-state entries so far)
+joint_ctrl: !! watchdog: deadline miss -> SAFE STATE, actuator output 0 (3222 safe-state entries so far)
+joint_ctrl: !! watchdog: deadline miss -> SAFE STATE, actuator output 0 (3224 safe-state entries so far)
+joint_ctrl: !! watchdog: deadline miss -> SAFE STATE, actuator output 0 (3227 safe-state entries so far)
+joint_ctrl: !! watchdog: deadline miss -> SAFE STATE, actuator output 0 (3228 safe-state entries so far)
+joint_ctrl: !! watchdog: deadline miss -> SAFE STATE, actuator output 0 (3235 safe-state entries so far)
+joint_ctrl: !! watchdog: deadline miss -> SAFE STATE, actuator output 0 (3238 safe-state entries so far)
+joint_ctrl: !! watchdog: deadline miss -> SAFE STATE, actuator output 0 (3239 safe-state entries so far)

@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TickWarden</title>
+<style>
+  :root {
+    --bg:#0e1116; --panel:#161b22; --line:#262d37; --text:#e6edf3; --mute:#8b949e;
+    --ok:#3fb950; --late:#d29922; --dead:#f85149; --done:#6e7681; --accent:#58a6ff;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text);
+         font:14px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif; }
+  header { display:flex; align-items:center; gap:16px; padding:14px 24px;
+           border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  header h1 { font-size:18px; margin:0; letter-spacing:.3px; }
+  header .sys { color:var(--mute); font-family:ui-monospace,Menlo,Consolas,monospace; font-size:12px; }
+  .pill { padding:2px 10px; border-radius:999px; font-size:12px; font-weight:600; }
+  .pill.on { background:#123d1f; color:var(--ok); } .pill.off { background:#3d1214; color:var(--dead); }
+  main { padding:20px 24px; display:grid; gap:16px; grid-template-columns:repeat(auto-fill,minmax(420px,1fr)); }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+  .card.DEAD { border-color:var(--dead); box-shadow:0 0 0 1px var(--dead) inset; }
+  .card.LATE { border-color:var(--late); }
+  .top { display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
+  .name { font-weight:700; font-size:16px; }
+  .meta { color:var(--mute); font-size:12px; font-family:ui-monospace,Menlo,Consolas,monospace; }
+  .state { font-weight:700; font-size:13px; }
+  .state.OK{color:var(--ok)} .state.LATE{color:var(--late)} .state.DEAD{color:var(--dead)} .state.DONE{color:var(--done)}
+  .kpis { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin:12px 0; }
+  .kpi { background:#0f141a; border:1px solid var(--line); border-radius:8px; padding:8px; }
+  .kpi b { display:block; font-size:15px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .kpi span { color:var(--mute); font-size:11px; text-transform:uppercase; letter-spacing:.5px; }
+  canvas { width:100%; height:120px; display:block; }
+  .label { color:var(--mute); font-size:11px; margin:8px 0 4px; text-transform:uppercase; letter-spacing:.5px; }
+  #events { grid-column:1/-1; }
+  #events table { width:100%; border-collapse:collapse; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:12px; }
+  #events td { padding:4px 8px; border-top:1px solid var(--line); }
+  .empty { color:var(--mute); padding:40px; text-align:center; grid-column:1/-1; }
+  @media (max-width:520px){ main{padding:12px 16px; grid-template-columns:1fr;} .kpis{grid-template-columns:repeat(3,1fr);} }
+</style>
+</head>
+<body>
+<header>
+  <h1>⏱ TickWarden</h1>
+  <span id="conn" class="pill off">offline</span>
+  <span id="sys" class="sys">waiting for target…</span>
+</header>
+<main id="grid"><div class="empty">No supervised tasks yet. Start <code>ctrl_loop</code> on the QNX target.</div></main>
+<script>
+const fmt = ns => ns >= 1e6 ? (ns/1e6).toFixed(2)+' ms' : ns >= 1e5 ? (ns/1e3).toFixed(0)+' µs' : (ns/1e3).toFixed(1)+' µs';
+const cards = {};
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+function line(cv, hist, deadline, period) {
+  const dpr = window.devicePixelRatio||1, w = cv.clientWidth, h = cv.clientHeight;
+  cv.width = w*dpr; cv.height = h*dpr;
+  const g = cv.getContext('2d'); g.scale(dpr,dpr); g.clearRect(0,0,w,h);
+  if (!hist.length) return;
+  const maxJ = Math.max(1000, ...hist.map(p=>p[0]));
+  const top = Math.max(maxJ*1.15, 5000);
+  g.strokeStyle = css('--line'); g.lineWidth = 1;
+  [0.25,0.5,0.75].forEach(f=>{ g.beginPath(); g.moveTo(0,h*f); g.lineTo(w,h*f); g.stroke(); });
+  g.fillStyle = css('--mute'); g.font = '10px ui-monospace,monospace';
+  g.fillText('max '+fmt(top), 4, 11);
+  const n = hist.length, dx = w/Math.max(1,(600-1));
+  g.strokeStyle = css('--accent'); g.lineWidth = 1.5; g.beginPath();
+  hist.forEach((p,i)=>{ const x = w-(n-1-i)*dx, y = h - (p[0]/top)*h; i?g.lineTo(x,y):g.moveTo(x,y); });
+  g.stroke();
+}
+
+function bars(cv, histo) {
+  const dpr = window.devicePixelRatio||1, w = cv.clientWidth, h = cv.clientHeight;
+  cv.width = w*dpr; cv.height = h*dpr;
+  const g = cv.getContext('2d'); g.scale(dpr,dpr); g.clearRect(0,0,w,h);
+  const labels = ['<1µ','<2','<4','<8','<16','<32','<64','<128','<256','<512','<1m','<2m','<4m','<8m','<16m','≥16m'];
+  const tot = histo.reduce((a,b)=>a+b,0)||1, bw = w/histo.length;
+  histo.forEach((c,i)=>{
+    const v = c? Math.max(2, Math.log10(1+c)/Math.log10(1+tot)*(h-16)) : 0;
+    g.fillStyle = i>=10 ? css('--dead') : i>=7 ? css('--late') : css('--ok');
+    g.fillRect(i*bw+2, h-14-v, bw-4, v);
+    g.fillStyle = css('--mute'); g.font = '9px ui-monospace,monospace';
+    g.fillText(labels[i], i*bw+2, h-3);
+  });
+}
+
+function card(t) {
+  const key = t.name+'#'+t.pid;
+  let c = cards[key];
+  if (!c) {
+    c = document.createElement('section'); c.className='card';
+    c.innerHTML = `<div class="top"><div><div class="name"></div><div class="meta"></div></div><div class="state"></div></div>
+      <div class="kpis">
+        <div class="kpi"><b data-k="beats"></b><span>cycles</span></div>
+        <div class="kpi"><b data-k="jita"></b><span>jitter avg</span></div>
+        <div class="kpi"><b data-k="jitm"></b><span>jitter max</span></div>
+        <div class="kpi"><b data-k="resp"></b><span>resp max</span></div>
+        <div class="kpi"><b data-k="miss"></b><span>miss / overrun</span></div>
+      </div>
+      <div class="label">release jitter, last 60 s</div><canvas class="tl"></canvas>
+      <div class="label">release-latency histogram (log scale)</div><canvas class="hg"></canvas>`;
+    cards[key] = c;
+  }
+  c.className = 'card '+t.state;
+  c.querySelector('.name').textContent = t.name;
+  c.querySelector('.meta').textContent = `pid ${t.pid} · prio ${t.prio} · ${(1e9/t.period_ns).toFixed(0)} Hz · deadline ${fmt(t.deadline_ns)}`;
+  const st = c.querySelector('.state'); st.textContent = t.state; st.className = 'state '+t.state;
+  c.querySelector('[data-k=beats]').textContent = t.beats.toLocaleString();
+  c.querySelector('[data-k=jita]').textContent = fmt(t.jitter_avg_ns);
+  c.querySelector('[data-k=jitm]').textContent = fmt(t.jitter_max_ns);
+  c.querySelector('[data-k=resp]').textContent = fmt(t.resp_max_ns);
+  c.querySelector('[data-k=miss]').textContent = t.misses+' / '+t.overruns;
+  return c;
+}
+
+function render(d) {
+  const conn = document.getElementById('conn');
+  conn.textContent = d.connected ? 'live' : 'offline'; conn.className = 'pill '+(d.connected?'on':'off');
+  if (d.hello) document.getElementById('sys').textContent =
+    `${d.hello.sysname} ${d.hello.release} · ${d.hello.machine} · ${d.hello.cpus} CPU · up ${(d.snapshot.uptime_ns/1e9||0).toFixed(0)} s`;
+  const grid = document.getElementById('grid');
+  const tasks = (d.snapshot.tasks||[]).slice().sort((a,b)=>b.pid-a.pid);
+  if (!tasks.length) return;
+  grid.innerHTML = '';
+  tasks.forEach(t => {
+    const c = card(t); grid.appendChild(c);
+    line(c.querySelector('.tl'), d.history[t.name+'#'+t.pid]||[], t.deadline_ns, t.period_ns);
+    bars(c.querySelector('.hg'), t.hist);
+  });
+  const ev = document.createElement('section'); ev.className='card'; ev.id='events';
+  ev.innerHTML = '<div class="label">watchdog events</div><table>'+
+    (d.events.slice(0,12).map(e=>`<tr><td>${e.t}</td><td>${e.task}</td><td>pid ${e.pid}</td><td>${e.from} → <span class="state ${e.to}">${e.to}</span></td></tr>`).join('')
+     || '<tr><td>none yet</td></tr>')+'</table>';
+  grid.appendChild(ev);
+}
+
+const es = new EventSource('/events');
+es.onmessage = m => render(JSON.parse(m.data));
+</script>
+</body>
+</html>
