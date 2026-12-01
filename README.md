@@ -13,12 +13,14 @@ It is a native QNX design, not a port:
 | QNX mechanism | How TickWarden uses it | Where |
 |---|---|---|
 | **Resource manager** (`resmgr_attach`, `iofunc_*`) | `tickwardend` owns `/dev/tickwarden`. Every `open()` is one supervised task. `cat /dev/tickwarden` returns a live JSON snapshot. | `src/tickwardend.c` |
-| **Synchronous message passing** (`MsgSend` / `MsgReply`, `_IO_MSG`) | register / beat / stats / reset are custom `_IO_MSG` messages. Each beat is one zero-copy MsgSend, and the server runs at the client's priority (priority inheritance). | `src/libtw.c`, `io_msg()` |
+| **Synchronous message passing** (`MsgSend` / `MsgReply`, `_IO_MSG`) | register / beat / stats / reset are custom `_IO_MSG` messages. Each beat is one MsgSend, and the server runs at the client's priority (priority inheritance). | `src/libtw.c`, `io_msg()` |
 | **Pulses + timers** (`SIGEV_PULSE_INIT`, `timer_create`, `pulse_attach`) | Control loops are released by timer pulses. The watchdog scan is driven by a 500 µs timer pulse into its own dispatch loop. | `src/ctrl_loop.c`, `on_scan_pulse()` |
 | **Secure event delivery** (`MsgRegisterEvent` / `MsgDeliverEvent`) | Each client registers a `TW_PULSE_MISS` event on its connection. The watchdog can deliver exactly that event and nothing else. | `tw_open()`, `notify_miss()` |
 | **Connection lifetime** (`close_ocb`) | When a process dies, the process manager closes its connections, and `io_close_ocb()` fires within microseconds. A crash is reported as `DEAD` right away, with no polling or timeout. | `io_close_ocb()` |
 | **Real-time scheduling** (`SCHED_FIFO`, priorities, `TIMER_PRECISE`, `ClockPeriod`) | The watchdog runs at priority 200. The loops run at 40–63. `cpu_hog` shows priority preemption protecting the loops, or breaking them when misconfigured. | all |
 | **mkqnximage** | A reproducible QNX 8.0 QEMU image with TickWarden built in and started at boot. | `target/` |
+
+**Tutorial:** [catch missed deadlines and crashes with a QNX 8.0 resource manager](docs/TUTORIAL.md)
 
 ## Why
 
